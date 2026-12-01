@@ -166,16 +166,7 @@
         return settings.success(jasmine.stubbedCaption);
       } else if (settings.url === "/transcript/available_translations") {
         return settings.success(["uk", "de"]);
-      } else if (settings.url.match(/.+\/problem_get$/)) {
-        return settings.success({
-          html: window.readFixtures("problem_content.html"),
-        });
-      } else if (
-        settings.url === "/calculate" ||
-        settings.url.match(/.+\/goto_position$/) ||
-        settings.url.match(/event$/) ||
-        settings.url.match(/.+\/problem_(check|reset|show|save)$/)
-      ) {
+      } else if (settings.url.match(/.+\/goto_position$/) || settings.url.match(/event$/)) {
         // Do nothing.
         return {};
       } else if (settings.url === "/save_user_state") {
