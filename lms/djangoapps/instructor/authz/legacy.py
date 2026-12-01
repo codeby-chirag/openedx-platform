@@ -25,16 +25,37 @@ from openedx_authz.authz import (
     COURSES_VIEW_LEARNER_EXTENSIONS,
 )
 
-from common.djangoapps.student.auth import has_course_author_access, has_studio_read_access
+from common.djangoapps.student.auth import has_studio_read_access
 from common.djangoapps.student.roles import GlobalStaff
 from lms.djangoapps.courseware.access import administrative_accesses_to_course_for_user, has_access
 from lms.djangoapps.discussion.django_comment_client.utils import get_user_role_names, has_forum_access
+from lms.djangoapps.grades.rest_api.v1.gradebook_views import has_gradebook_api_access
 from lms.djangoapps.instructor import permissions
 from openedx.core.djangoapps.django_comment_common.models import (
     FORUM_ROLE_ADMINISTRATOR,
     FORUM_ROLE_COMMUNITY_TA,
     FORUM_ROLE_MODERATOR,
 )
+
+
+def is_django_staff(user: AbstractUser, course_key: CourseKey) -> bool:  # pylint: disable=unused-argument
+    """
+    Check the legacy access of the endpoints restricted to Django staff.
+
+    It follows the same rule as DRF's ``IsAdminUser`` (``user.is_staff``), regardless
+    of the course. It is not a default of ``LEGACY_PERMISSION_CHECKS``: views pass it
+    as their ``legacy_permission_check``.
+
+    Args:
+        user (AbstractUser): The user to check.
+        course_key (CourseKey): The course to check. It is not used, as the rule
+            does not depend on the course.
+
+    Returns:
+        bool: True for Django staff. Course staff and course instructors are not
+        included.
+    """
+    return bool(user and user.is_staff)
 
 
 def has_staff_access(user: AbstractUser, course_key: CourseKey) -> bool:
@@ -89,9 +110,9 @@ def has_cohort_manage_access(user: AbstractUser, course_key: CourseKey) -> bool:
     """
     Check the legacy access to change cohorts.
 
-    It applies to any non-GET request of the cohorts API and uses the same rule
-    as ``IsStaffOrAdmin`` (``openedx.core.djangoapps.course_groups.permissions``)
-    for those requests.
+    It applies to any non-GET request of the cohorts API. Forum roles are not
+    enough here: only global staff, superusers and course staff or instructors
+    can change cohorts.
 
     Args:
         user (AbstractUser): The user to check.
@@ -111,8 +132,8 @@ def has_cohort_view_access(user: AbstractUser, course_key: CourseKey) -> bool:
     """
     Check the legacy access to read cohorts (GET requests of the cohorts API).
 
-    It uses the same rule as ``IsStaffOrAdmin``
-    (``openedx.core.djangoapps.course_groups.permissions``) for GET requests.
+    It applies to GET requests of the cohorts API, where the forum Administrator,
+    Moderator and Community TA roles are also allowed to read.
 
     Args:
         user (AbstractUser): The user to check.
@@ -134,16 +155,15 @@ def has_gradebook_access(user: AbstractUser, course_key: CourseKey) -> bool:
     """
     Check the legacy access to the gradebook.
 
-    It follows the same rule as the gradebook API (``course_author_access_required``).
-
     Args:
         user (AbstractUser): The user to check.
         course_key (CourseKey): The course to check.
 
     Returns:
-        bool: True with course author (Studio write) access.
+        bool: True with course author (Studio write) access. CCX courses follow
+        the CCX rule of the gradebook API.
     """
-    return bool(has_course_author_access(user, course_key))
+    return has_gradebook_api_access(user, course_key)
 
 
 def has_grading_settings_access(user: AbstractUser, course_key: CourseKey) -> bool:
