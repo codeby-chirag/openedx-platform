@@ -456,7 +456,7 @@
     }
 
     .accomplishment-type-label {
-      color: $cert-base-color;
+      color: $red;
     }
 
     .accomplishment-signatories-title,
@@ -538,7 +538,8 @@
   }
 
   .accomplishment-rendering {
-    border-color: $cert-distinguished-color;
+    // border-color: $cert-distinguished-color;
+    border-color: blue;
 
     .accomplishment-type-label {
       color: $cert-distinguished-color;
